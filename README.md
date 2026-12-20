@@ -1,9 +1,8 @@
 # Ticket Booking System
 
-A backend for booking event tickets that **never double-books a seat**, even when many people try to book the same seat at the same moment.
+A full-stack event ticket booking app that **never double-books a seat**, even when many people try to book the same seat at the same moment.
 
-Built with **Java, Spring Boot, Spring Data JPA and PostgreSQL**.
-
+Built with **Java, Spring Boot, PostgreSQL, React, HTML and CSS**.
 ## The problem
 
 If two people click the same seat at the same instant, both requests can read "seat is available" before either one saves, and both get the ticket. This project prevents that.
@@ -78,6 +77,3 @@ Run it yourself:
 
 ## Planned improvements
 
-- Login with Spring Security and JWT
-- Seat holds that expire after a few minutes
-- Docker setup
