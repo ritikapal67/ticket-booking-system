@@ -1,3 +1,4 @@
+
 package com.ritik.ticket_booking.controller;
 
 import java.util.List;
@@ -23,7 +24,8 @@ public class UserController {
 
     @PostMapping
     public User createUser(@RequestBody User user) {
-        return userRepository.save(user);
+        return userRepository.findByEmail(user.getEmail())
+                .orElseGet(() -> userRepository.save(user));
     }
 
     @GetMapping

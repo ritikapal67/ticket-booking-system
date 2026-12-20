@@ -1,0 +1,150 @@
+.app {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 32px 20px;
+}
+
+.header {
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.header h1 {
+  margin: 0 0 8px;
+  font-size: 2.2rem;
+}
+
+.header p,
+.muted {
+  color: #9ca3af;
+}
+
+.events {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  margin-bottom: 24px;
+}
+
+.event-btn {
+  padding: 10px 18px;
+  border: 1px solid #374151;
+  border-radius: 999px;
+  background: #1f2937;
+  color: #e5e7eb;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.event-btn.active {
+  background: #6366f1;
+  border-color: #6366f1;
+  color: white;
+}
+
+.card {
+  background: #1f2937;
+  border: 1px solid #374151;
+  border-radius: 16px;
+  padding: 24px;
+}
+
+.card h2 {
+  margin: 0 0 6px;
+}
+
+.legend {
+  display: flex;
+  gap: 18px;
+  margin: 16px 0;
+  color: #d1d5db;
+}
+
+.dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+
+.dot.available { background: #22c55e; }
+.dot.booked { background: #ef4444; }
+.dot.selected { background: #6366f1; }
+
+.seat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+  gap: 12px;
+}
+
+.seat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 14px 8px;
+  border: none;
+  border-radius: 10px;
+  color: white;
+  font: inherit;
+}
+
+.seat.available { background: #16a34a; cursor: pointer; }
+.seat.available:hover { background: #15803d; }
+.seat.booked { background: #b91c1c; opacity: 0.7; cursor: not-allowed; }
+.seat.selected { background: #6366f1; outline: 3px solid #a5b4fc; }
+
+.booking-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid #374151;
+}
+
+.booking-form h3 {
+  margin: 0;
+}
+
+.booking-form input {
+  padding: 12px 14px;
+  border: 1px solid #374151;
+  border-radius: 10px;
+  background: #111827;
+  color: #f9fafb;
+  font-size: 1rem;
+}
+
+.book-btn {
+  padding: 12px;
+  border: none;
+  border-radius: 10px;
+  background: #6366f1;
+  color: white;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.book-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.error {
+  background: #7f1d1d;
+  color: #fecaca;
+  padding: 12px 16px;
+  border-radius: 10px;
+  text-align: center;
+}
+
+.success {
+  background: #14532d;
+  color: #bbf7d0;
+  padding: 12px 16px;
+  border-radius: 10px;
+  text-align: center;
+}
