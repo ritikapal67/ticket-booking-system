@@ -5,7 +5,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import com.ritik.ticket_booking.dto.BookingRequest;
 import com.ritik.ticket_booking.model.Booking;
 import com.ritik.ticket_booking.model.Seat;
 import com.ritik.ticket_booking.model.SeatStatus;
@@ -30,11 +29,11 @@ public class BookingService {
     }
 
     @Transactional
-    public Booking bookSeat(BookingRequest request) {
-        User user = userRepository.findById(request.userId())
+    public Booking bookSeat(Long userId, Long seatId) {
+        User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
 
-        Seat seat = seatRepository.findById(request.seatId())
+        Seat seat = seatRepository.findById(seatId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Seat not found"));
 
         if (seat.getStatus() == SeatStatus.BOOKED) {

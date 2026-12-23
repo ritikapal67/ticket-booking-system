@@ -15,7 +15,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
-import com.ritik.ticket_booking.dto.BookingRequest;
 import com.ritik.ticket_booking.model.Event;
 import com.ritik.ticket_booking.model.Seat;
 import com.ritik.ticket_booking.model.User;
@@ -83,7 +82,7 @@ class ConcurrentBookingTest {
                 ready.countDown();
                 try {
                     start.await();
-                    bookingService.bookSeat(new BookingRequest(user.getId(), seat.getId()));
+                    bookingService.bookSeat(user.getId(), seat.getId());
                     success.incrementAndGet();
                 } catch (Exception e) {
                     refused.incrementAndGet();
