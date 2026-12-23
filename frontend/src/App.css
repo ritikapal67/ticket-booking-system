@@ -265,3 +265,30 @@
   opacity: 0.6;
   cursor: wait;
 }
+
+.admin-badge {
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f59e0b;
+  color: #111827;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.admin-panel {
+  margin-top: 24px;
+  border-color: #f59e0b;
+}
+
+.admin-panel h2 {
+  margin: 0 0 12px;
+}
+
+.admin-form {
+  margin-top: 16px;
+}
+
+.admin-form input[type='datetime-local'] {
+  color-scheme: dark;
+}

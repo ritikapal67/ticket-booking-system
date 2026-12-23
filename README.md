@@ -10,6 +10,7 @@ Built with **Java, Spring Boot, Spring Security, PostgreSQL, React, HTML and CSS
 - Create an account and log in. Passwords are stored as BCrypt hashes.
 - Book a seat while logged in. The server takes the user from the login token, so nobody can book in someone else's name.
 - See your own bookings under **My bookings**, and cancel one to free the seat again.
+- **Admins** create events and add seats from an admin panel in the app. Normal users can't.
 - Two people can never get the same seat (see below).
 
 ## The problem
@@ -32,6 +33,15 @@ If two people click the same seat at the same instant, both requests can read "s
 
 The API is stateless: no server sessions or cookies, so CSRF protection is not needed.
 
+## Admins
+
+Only admins can create events and add seats. Everyone else gets `403 Only admins can do this`.
+
+- Admins are the email addresses in the `ADMIN_EMAILS` setting (comma separated).
+- When the backend starts, those accounts get the `ADMIN` role and every other account gets `USER`. A new account with one of those emails becomes an admin when it registers.
+- The role is checked on the server for every request. The admin panel in the React app is only shown to admins, but hiding it is not what protects the API.
+- After changing `ADMIN_EMAILS`, restart the backend and log in again.
+
 ## Proof it works
 
 An automated test starts 10 threads that all try to book the **same seat at the same instant**.
@@ -40,8 +50,10 @@ Result: **exactly 1 succeeds and 9 are refused.**
 
 ```
 SUCCESS = 1, REFUSED = 9
-Tests run: 5, Failures: 0, Errors: 0
+Tests run: 14, Failures: 0, Errors: 0
 ```
+
+The tests also check security: no login gives `401`, a normal user creating an event gets `403`, an admin gets `200`, plus register, login, wrong password and duplicate email.
 
 Run it yourself:
 
@@ -61,7 +73,7 @@ Run it yourself:
 
 | Table | Purpose |
 |---|---|
-| `users` | people who book: name, email and BCrypt password hash |
+| `users` | people who book: name, email, BCrypt password hash and role (`USER` or `ADMIN`) |
 | `events` | shows or concerts |
 | `seats` | seats of each event, with status and version |
 | `bookings` | which user booked which seat |
@@ -72,11 +84,11 @@ Run it yourself:
 |---|---|---|---|
 | POST | `/api/auth/register` | no | create an account (`{"name","email","password"}`) and get a token |
 | POST | `/api/auth/login` | no | log in (`{"email","password"}`) and get a token |
-| GET | `/api/auth/me` | yes | the logged-in user |
+| GET | `/api/auth/me` | yes | the logged-in user, including their role |
 | GET | `/api/events` | no | list all events |
 | GET | `/api/events/{eventId}/seats` | no | list the seats of an event |
-| POST | `/api/events` | yes | create an event |
-| POST | `/api/events/{eventId}/seats` | yes | add seats to an event |
+| POST | `/api/events` | admin | create an event (`{"name","venue","eventDate"}`) |
+| POST | `/api/events/{eventId}/seats` | admin | add seats (`[{"seatNumber":"A1","price":500}]`) |
 | POST | `/api/bookings` | yes | book a seat for the logged-in user (`{"seatId":1}`) |
 | GET | `/api/bookings` | yes | the logged-in user's bookings |
 | DELETE | `/api/bookings/{bookingId}` | yes | cancel your own booking; the seat becomes available again (`204`, or `403` for someone else's booking) |
@@ -86,11 +98,11 @@ Register and login reply with:
 ```json
 {
   "token": "eyJhbGciOiJIUzI1NiJ9...",
-  "user": { "id": 1, "name": "Ritika", "email": "ritika@example.com" }
+  "user": { "id": 1, "name": "Ritika", "email": "ritika@example.com", "role": "USER" }
 }
 ```
 
-API errors come back as `{"error": "..."}`, for example `401 Invalid email or password`, `409 An account with this email already exists`, `409 Seat is already booked`, or `403 You can only cancel your own bookings`.
+API errors come back as `{"error": "..."}`, for example `401 Invalid email or password`, `409 An account with this email already exists`, `409 Seat is already booked`, `403 You can only cancel your own bookings`, or `403 Only admins can do this`.
 
 ## Run it locally
 
@@ -106,18 +118,20 @@ Create a database named `ticketdb`.
 
 ### 3. Settings
 
-The app reads two settings from environment variables:
+The app reads three settings from environment variables:
 
 | Variable | What it is |
 |---|---|
 | `DB_PASSWORD` | your PostgreSQL password (user `postgres`) |
 | `JWT_SECRET` | secret key that signs login tokens, at least 32 characters |
+| `ADMIN_EMAILS` | email(s) of the admin accounts, comma separated |
 
 Set them once (Windows PowerShell), then open a new terminal so they take effect:
 
 ```powershell
 setx DB_PASSWORD "your_password"
 setx JWT_SECRET "a-long-random-secret-of-at-least-32-characters"
+setx ADMIN_EMAILS "you@example.com"
 ```
 
 If `JWT_SECRET` is not set, the app still starts but uses a random key, so everyone is logged out each time the backend restarts.
@@ -140,10 +154,9 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:5173`, create an account and book a seat.
+Open `http://localhost:5173`, create an account and book a seat. Register with an email from `ADMIN_EMAILS` to get the admin panel and create your own events.
 
 ## Planned improvements
 
-- Admin role, so only admins can create events and seats
-- Tests for register, login and protected endpoints
+- Edit or delete events and seats from the admin panel
 - Deploy online with Docker
