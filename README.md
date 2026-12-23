@@ -9,7 +9,7 @@ Built with **Java, Spring Boot, Spring Security, PostgreSQL, React, HTML and CSS
 - Browse events and see a live seat map (available / booked).
 - Create an account and log in. Passwords are stored as BCrypt hashes.
 - Book a seat while logged in. The server takes the user from the login token, so nobody can book in someone else's name.
-- See your own bookings under **My bookings**.
+- See your own bookings under **My bookings**, and cancel one to free the seat again.
 - Two people can never get the same seat (see below).
 
 ## The problem
@@ -40,7 +40,7 @@ Result: **exactly 1 succeeds and 9 are refused.**
 
 ```
 SUCCESS = 1, REFUSED = 9
-Tests run: 2, Failures: 0, Errors: 0
+Tests run: 5, Failures: 0, Errors: 0
 ```
 
 Run it yourself:
@@ -79,6 +79,7 @@ Run it yourself:
 | POST | `/api/events/{eventId}/seats` | yes | add seats to an event |
 | POST | `/api/bookings` | yes | book a seat for the logged-in user (`{"seatId":1}`) |
 | GET | `/api/bookings` | yes | the logged-in user's bookings |
+| DELETE | `/api/bookings/{bookingId}` | yes | cancel your own booking; the seat becomes available again (`204`, or `403` for someone else's booking) |
 
 Register and login reply with:
 
@@ -89,7 +90,7 @@ Register and login reply with:
 }
 ```
 
-API errors come back as `{"error": "..."}`, for example `401 Invalid email or password`, `409 An account with this email already exists`, or `409 Seat is already booked`.
+API errors come back as `{"error": "..."}`, for example `401 Invalid email or password`, `409 An account with this email already exists`, `409 Seat is already booked`, or `403 You can only cancel your own bookings`.
 
 ## Run it locally
 
@@ -144,6 +145,5 @@ Open `http://localhost:5173`, create an account and book a seat.
 ## Planned improvements
 
 - Admin role, so only admins can create events and seats
-- Cancel a booking and free the seat
 - Tests for register, login and protected endpoints
 - Deploy online with Docker

@@ -224,3 +224,44 @@
   padding: 10px 0;
   border-top: 1px solid #374151;
 }
+
+.my-bookings li {
+  align-items: center;
+}
+
+.booking-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.booking-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cancel-btn {
+  padding: 6px 14px;
+  border: 1px solid #4b5563;
+  border-radius: 8px;
+  background: #111827;
+  color: #e5e7eb;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.cancel-btn:hover {
+  border-color: #9ca3af;
+}
+
+.cancel-btn.danger {
+  background: #b91c1c;
+  border-color: #b91c1c;
+  color: white;
+}
+
+.cancel-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}

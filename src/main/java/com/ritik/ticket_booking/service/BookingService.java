@@ -48,4 +48,23 @@ public class BookingService {
         booking.setSeat(seat);
         return bookingRepository.save(booking);
     }
+
+    /**
+     * Cancels a booking and makes its seat available again.
+     * Only the user who made the booking can cancel it.
+     */
+    @Transactional
+    public void cancelBooking(Long userId, Long bookingId) {
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Booking not found"));
+
+        if (!booking.getUser().getId().equals(userId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can only cancel your own bookings");
+        }
+
+        Seat seat = booking.getSeat();
+        seat.setStatus(SeatStatus.AVAILABLE);
+        seatRepository.save(seat);
+        bookingRepository.delete(booking);
+    }
 }

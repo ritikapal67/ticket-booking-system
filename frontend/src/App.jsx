@@ -123,6 +123,9 @@ function App() {
   const [myBookings, setMyBookings] = useState([])
   const [message, setMessage] = useState(null)
   const [loading, setLoading] = useState(false)
+  // Booking waiting for "Yes, cancel", and the one being cancelled right now.
+  const [confirmCancelId, setConfirmCancelId] = useState(null)
+  const [cancellingId, setCancellingId] = useState(null)
 
   const saveAuth = (data) => {
     localStorage.setItem(AUTH_KEY, JSON.stringify(data))
@@ -224,6 +227,30 @@ function App() {
     }
   }
 
+  const cancelBooking = async (booking) => {
+    setCancellingId(booking.id)
+    setMessage(null)
+    try {
+      const res = await authFetch(`${API}/bookings/${booking.id}`, { method: 'DELETE' })
+      if (res.status === 401) return
+      if (!res.ok) {
+        setMessage({ type: 'error', text: await errorText(res, 'Could not cancel the booking. Please try again.') })
+      } else {
+        setMessage({
+          type: 'success',
+          text: `Booking for seat ${booking.seat.seatNumber} (${booking.seat.event.name}) cancelled. The seat is free again.`,
+        })
+      }
+      loadMyBookings()
+      if (selectedEvent) loadSeats(selectedEvent.id)
+    } catch {
+      setMessage({ type: 'error', text: 'Could not cancel the booking. Please try again.' })
+    } finally {
+      setCancellingId(null)
+      setConfirmCancelId(null)
+    }
+  }
+
   return (
     <div className="app">
       <header className="header">
@@ -308,10 +335,39 @@ function App() {
           <ul>
             {myBookings.map((b) => (
               <li key={b.id}>
-                <span>
-                  <strong>{b.seat.event.name}</strong> · seat {b.seat.seatNumber} · ₹{b.seat.price}
-                </span>
-                <span className="muted">{new Date(b.bookedAt).toLocaleString()}</span>
+                <div className="booking-info">
+                  <span>
+                    <strong>{b.seat.event.name}</strong> · seat {b.seat.seatNumber} · ₹{b.seat.price}
+                  </span>
+                  <span className="muted">Booked {new Date(b.bookedAt).toLocaleString()}</span>
+                </div>
+                <div className="booking-actions">
+                  {confirmCancelId === b.id ? (
+                    <>
+                      <span className="muted">Cancel this booking?</span>
+                      <button
+                        type="button"
+                        className="cancel-btn danger"
+                        disabled={cancellingId === b.id}
+                        onClick={() => cancelBooking(b)}
+                      >
+                        {cancellingId === b.id ? 'Cancelling...' : 'Yes, cancel'}
+                      </button>
+                      <button
+                        type="button"
+                        className="cancel-btn"
+                        disabled={cancellingId === b.id}
+                        onClick={() => setConfirmCancelId(null)}
+                      >
+                        Keep
+                      </button>
+                    </>
+                  ) : (
+                    <button type="button" className="cancel-btn" onClick={() => setConfirmCancelId(b.id)}>
+                      Cancel
+                    </button>
+                  )}
+                </div>
               </li>
             ))}
           </ul>
