@@ -1,17 +1,154 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import './App.css'
 
 const API = 'http://localhost:8080/api'
+const AUTH_KEY = 'ticket-booking-auth'
+
+const loadAuth = () => {
+  try {
+    return JSON.parse(localStorage.getItem(AUTH_KEY))
+  } catch {
+    return null
+  }
+}
+
+// Reads the {"error": "..."} body the backend sends, if there is one.
+const errorText = async (res, fallback) => {
+  try {
+    const body = await res.json()
+    return body.error || fallback
+  } catch {
+    return fallback
+  }
+}
+
+function AuthForm({ onLoggedIn }) {
+  const [mode, setMode] = useState('login')
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState(null)
+  const [loading, setLoading] = useState(false)
+
+  const submit = async (e) => {
+    e.preventDefault()
+    setLoading(true)
+    setError(null)
+    try {
+      const body = mode === 'register' ? { name, email, password } : { email, password }
+      const res = await fetch(`${API}/auth/${mode}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+      if (!res.ok) {
+        setError(await errorText(res, 'Something went wrong. Please try again.'))
+        return
+      }
+      onLoggedIn(await res.json())
+    } catch {
+      setError('Cannot reach the server. Is the Spring Boot app running?')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const switchMode = (next) => {
+    setMode(next)
+    setError(null)
+  }
+
+  return (
+    <section className="card auth-card">
+      <div className="auth-tabs">
+        <button
+          type="button"
+          className={mode === 'login' ? 'auth-tab active' : 'auth-tab'}
+          onClick={() => switchMode('login')}
+        >
+          Log in
+        </button>
+        <button
+          type="button"
+          className={mode === 'register' ? 'auth-tab active' : 'auth-tab'}
+          onClick={() => switchMode('register')}
+        >
+          Create account
+        </button>
+      </div>
+
+      <form className="booking-form auth-form" onSubmit={submit}>
+        {error && <p className="error">{error}</p>}
+        {mode === 'register' && (
+          <input
+            type="text"
+            placeholder="Your name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            autoComplete="name"
+            required
+          />
+        )}
+        <input
+          type="email"
+          placeholder="Email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          autoComplete="email"
+          required
+        />
+        <input
+          type="password"
+          placeholder={mode === 'register' ? 'Password (at least 6 characters)' : 'Password'}
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
+          minLength={mode === 'register' ? 6 : undefined}
+          required
+        />
+        <button type="submit" className="book-btn" disabled={loading}>
+          {loading ? 'Please wait...' : mode === 'register' ? 'Create account' : 'Log in'}
+        </button>
+      </form>
+    </section>
+  )
+}
 
 function App() {
+  const [auth, setAuth] = useState(loadAuth)
   const [events, setEvents] = useState([])
   const [selectedEvent, setSelectedEvent] = useState(null)
   const [seats, setSeats] = useState([])
   const [selectedSeat, setSelectedSeat] = useState(null)
-  const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
+  const [myBookings, setMyBookings] = useState([])
   const [message, setMessage] = useState(null)
   const [loading, setLoading] = useState(false)
+
+  const saveAuth = (data) => {
+    localStorage.setItem(AUTH_KEY, JSON.stringify(data))
+    setAuth(data)
+    setMessage({ type: 'success', text: `Welcome, ${data.user.name}!` })
+  }
+
+  const logout = useCallback((text) => {
+    localStorage.removeItem(AUTH_KEY)
+    setAuth(null)
+    setMyBookings([])
+    setMessage(text ? { type: 'error', text } : null)
+  }, [])
+
+  // fetch() that sends the JWT. An expired or invalid token logs the user out.
+  const authFetch = useCallback(
+    (url, options = {}) =>
+      fetch(url, {
+        ...options,
+        headers: { ...options.headers, Authorization: `Bearer ${auth?.token}` },
+      }).then((res) => {
+        if (res.status === 401) logout('Your session has expired. Please log in again.')
+        return res
+      }),
+    [auth, logout]
+  )
 
   const loadSeats = (eventId) => {
     fetch(`${API}/events/${eventId}/seats`)
@@ -19,6 +156,15 @@ function App() {
       .then((data) => setSeats(data.sort((a, b) => a.id - b.id)))
       .catch(() => setMessage({ type: 'error', text: 'Could not load seats.' }))
   }
+
+  const loadMyBookings = useCallback(
+    () =>
+      authFetch(`${API}/bookings`)
+        .then((res) => (res.ok ? res.json() : []))
+        .then(setMyBookings)
+        .catch(() => {}),
+    [authFetch]
+  )
 
   useEffect(() => {
     fetch(`${API}/events`)
@@ -36,6 +182,10 @@ function App() {
     if (selectedEvent) loadSeats(selectedEvent.id)
   }, [selectedEvent])
 
+  useEffect(() => {
+    if (auth) loadMyBookings()
+  }, [auth, loadMyBookings])
+
   const chooseSeat = (seat) => {
     if (seat.status === 'BOOKED') return
     setMessage(null)
@@ -47,29 +197,23 @@ function App() {
     setLoading(true)
     setMessage(null)
     try {
-      const userRes = await fetch(`${API}/users`, {
+      const res = await authFetch(`${API}/bookings`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email }),
-      })
-      if (!userRes.ok) throw new Error('user')
-      const user = await userRes.json()
-
-      const bookRes = await fetch(`${API}/bookings`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId: user.id, seatId: selectedSeat.id }),
+        body: JSON.stringify({ seatId: selectedSeat.id }),
       })
 
-      if (bookRes.status === 409) {
+      if (res.status === 401) return
+      if (res.status === 409) {
         setMessage({
           type: 'error',
           text: `Sorry, seat ${selectedSeat.seatNumber} was just booked by someone else. Please choose another seat.`,
         })
-      } else if (!bookRes.ok) {
-        throw new Error('booking')
+      } else if (!res.ok) {
+        setMessage({ type: 'error', text: await errorText(res, 'Something went wrong. Please try again.') })
       } else {
-        setMessage({ type: 'success', text: `🎉 Seat ${selectedSeat.seatNumber} booked for ${name}!` })
+        setMessage({ type: 'success', text: `🎉 Seat ${selectedSeat.seatNumber} booked for ${auth.user.name}!` })
+        loadMyBookings()
       }
       setSelectedSeat(null)
       loadSeats(selectedEvent.id)
@@ -85,9 +229,21 @@ function App() {
       <header className="header">
         <h1>🎟️ Ticket Booking</h1>
         <p>Pick a seat. Two people can never book the same one.</p>
+        {auth && (
+          <div className="user-bar">
+            <span>
+              Logged in as <strong>{auth.user.name}</strong> ({auth.user.email})
+            </span>
+            <button type="button" className="link-btn" onClick={() => logout()}>
+              Log out
+            </button>
+          </div>
+        )}
       </header>
 
       {message && <p className={message.type === 'error' ? 'error' : 'success'}>{message.text}</p>}
+
+      {!auth && <AuthForm onLoggedIn={saveAuth} />}
 
       <div className="events">
         {events.map((event) => (
@@ -134,25 +290,31 @@ function App() {
           {selectedSeat && (
             <form className="booking-form" onSubmit={bookSeat}>
               <h3>Book seat {selectedSeat.seatNumber} · ₹{selectedSeat.price}</h3>
-              <input
-                type="text"
-                placeholder="Your name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                required
-              />
-              <input
-                type="email"
-                placeholder="Your email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
-              <button type="submit" className="book-btn" disabled={loading}>
-                {loading ? 'Booking...' : 'Confirm booking'}
-              </button>
+              {auth ? (
+                <button type="submit" className="book-btn" disabled={loading}>
+                  {loading ? 'Booking...' : `Confirm booking as ${auth.user.name}`}
+                </button>
+              ) : (
+                <p className="muted">Log in or create an account above to book this seat.</p>
+              )}
             </form>
           )}
+        </section>
+      )}
+
+      {auth && myBookings.length > 0 && (
+        <section className="card my-bookings">
+          <h2>My bookings</h2>
+          <ul>
+            {myBookings.map((b) => (
+              <li key={b.id}>
+                <span>
+                  <strong>{b.seat.event.name}</strong> · seat {b.seat.seatNumber} · ₹{b.seat.price}
+                </span>
+                <span className="muted">{new Date(b.bookedAt).toLocaleString()}</span>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
     </div>
