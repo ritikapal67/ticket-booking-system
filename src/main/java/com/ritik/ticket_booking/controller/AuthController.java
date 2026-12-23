@@ -19,6 +19,7 @@ import com.ritik.ticket_booking.dto.RegisterRequest;
 import com.ritik.ticket_booking.dto.UserResponse;
 import com.ritik.ticket_booking.model.User;
 import com.ritik.ticket_booking.repository.UserRepository;
+import com.ritik.ticket_booking.security.AdminAccounts;
 import com.ritik.ticket_booking.security.JwtService;
 
 import jakarta.validation.Valid;
@@ -30,11 +31,14 @@ public class AuthController {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final AdminAccounts adminAccounts;
 
-    public AuthController(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtService jwtService) {
+    public AuthController(UserRepository userRepository, PasswordEncoder passwordEncoder,
+                          JwtService jwtService, AdminAccounts adminAccounts) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.adminAccounts = adminAccounts;
     }
 
     @PostMapping("/register")
@@ -48,6 +52,7 @@ public class AuthController {
         user.setName(request.name().trim());
         user.setEmail(email);
         user.setPassword(passwordEncoder.encode(request.password()));
+        user.setRole(adminAccounts.roleFor(email));
         user = userRepository.save(user);
         return new AuthResponse(jwtService.createToken(user), UserResponse.from(user));
     }

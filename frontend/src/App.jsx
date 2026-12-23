@@ -114,6 +114,114 @@ function AuthForm({ onLoggedIn }) {
   )
 }
 
+// Only shown to admins. The backend checks the role too, so hiding it is not the protection.
+function AdminPanel({ authFetch, selectedEvent, onEventCreated, onSeatsAdded }) {
+  const [name, setName] = useState('')
+  const [venue, setVenue] = useState('')
+  const [eventDate, setEventDate] = useState('')
+  const [seatNumbers, setSeatNumbers] = useState('')
+  const [price, setPrice] = useState('')
+  const [notice, setNotice] = useState(null)
+  const [busy, setBusy] = useState(false)
+
+  const send = async (url, body, fallback) => {
+    setBusy(true)
+    setNotice(null)
+    try {
+      const res = await authFetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+      if (res.status === 401) return null
+      if (!res.ok) {
+        setNotice({ type: 'error', text: await errorText(res, fallback) })
+        return null
+      }
+      return await res.json()
+    } catch {
+      setNotice({ type: 'error', text: fallback })
+      return null
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const createEvent = async (e) => {
+    e.preventDefault()
+    const event = await send(`${API}/events`, { name, venue, eventDate }, 'Could not create the event.')
+    if (!event) return
+    setName('')
+    setVenue('')
+    setEventDate('')
+    setNotice({ type: 'success', text: `Event "${event.name}" created. Now add seats to it below.` })
+    onEventCreated(event)
+  }
+
+  const addSeats = async (e) => {
+    e.preventDefault()
+    const numbers = seatNumbers.split(/[\s,]+/).filter(Boolean)
+    if (numbers.length === 0) {
+      setNotice({ type: 'error', text: 'Enter at least one seat number, for example A1, A2, A3.' })
+      return
+    }
+    const body = numbers.map((seatNumber) => ({ seatNumber, price: Number(price) }))
+    const added = await send(`${API}/events/${selectedEvent.id}/seats`, body, 'Could not add the seats.')
+    if (!added) return
+    setSeatNumbers('')
+    setNotice({ type: 'success', text: `Added ${added.length} seat(s) to ${selectedEvent.name}.` })
+    onSeatsAdded()
+  }
+
+  return (
+    <section className="card admin-panel">
+      <h2>Admin</h2>
+      {notice && <p className={notice.type === 'error' ? 'error' : 'success'}>{notice.text}</p>}
+
+      <form className="booking-form admin-form" onSubmit={createEvent}>
+        <h3>Create an event</h3>
+        <input type="text" placeholder="Event name" value={name} onChange={(e) => setName(e.target.value)} required />
+        <input type="text" placeholder="Venue" value={venue} onChange={(e) => setVenue(e.target.value)} required />
+        <input
+          type="datetime-local"
+          aria-label="Event date and time"
+          value={eventDate}
+          onChange={(e) => setEventDate(e.target.value)}
+          required
+        />
+        <button type="submit" className="book-btn" disabled={busy}>
+          Create event
+        </button>
+      </form>
+
+      {selectedEvent && (
+        <form className="booking-form admin-form" onSubmit={addSeats}>
+          <h3>Add seats to {selectedEvent.name}</h3>
+          <input
+            type="text"
+            placeholder="Seat numbers, e.g. A1, A2, A3"
+            value={seatNumbers}
+            onChange={(e) => setSeatNumbers(e.target.value)}
+            required
+          />
+          <input
+            type="number"
+            placeholder="Price per seat (₹)"
+            min="0"
+            step="any"
+            value={price}
+            onChange={(e) => setPrice(e.target.value)}
+            required
+          />
+          <button type="submit" className="book-btn" disabled={busy}>
+            Add seats
+          </button>
+        </form>
+      )}
+    </section>
+  )
+}
+
 function App() {
   const [auth, setAuth] = useState(loadAuth)
   const [events, setEvents] = useState([])
@@ -126,6 +234,8 @@ function App() {
   // Booking waiting for "Yes, cancel", and the one being cancelled right now.
   const [confirmCancelId, setConfirmCancelId] = useState(null)
   const [cancellingId, setCancellingId] = useState(null)
+
+  const isAdmin = auth?.user?.role === 'ADMIN'
 
   const saveAuth = (data) => {
     localStorage.setItem(AUTH_KEY, JSON.stringify(data))
@@ -260,6 +370,7 @@ function App() {
           <div className="user-bar">
             <span>
               Logged in as <strong>{auth.user.name}</strong> ({auth.user.email})
+              {isAdmin && <span className="admin-badge">Admin</span>}
             </span>
             <button type="button" className="link-btn" onClick={() => logout()}>
               Log out
@@ -327,6 +438,19 @@ function App() {
             </form>
           )}
         </section>
+      )}
+
+      {isAdmin && (
+        <AdminPanel
+          authFetch={authFetch}
+          selectedEvent={selectedEvent}
+          onEventCreated={(event) => {
+            setEvents((prev) => [...prev, event])
+            setSelectedEvent(event)
+            setSelectedSeat(null)
+          }}
+          onSeatsAdded={() => loadSeats(selectedEvent.id)}
+        />
       )}
 
       {auth && myBookings.length > 0 && (
