@@ -1,0 +1,9 @@
+target
+frontend
+screenshots
+.git
+.mvn
+mvnw
+mvnw.cmd
+*.md
+.env
