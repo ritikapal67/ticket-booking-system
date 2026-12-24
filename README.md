@@ -68,6 +68,7 @@ Run it yourself:
 - **Frontend:** React, Vite, HTML, CSS
 - **Testing:** JUnit 5
 - **Build:** Maven, npm
+- **Run anywhere:** Docker, Docker Compose, nginx
 
 ## Database tables
 
@@ -136,6 +137,17 @@ setx ADMIN_EMAILS "you@example.com"
 
 If `JWT_SECRET` is not set, the app still starts but uses a random key, so everyone is logged out each time the backend restarts.
 
+Optional settings, mostly for Docker and hosting:
+
+| Variable | Default | What it is |
+|---|---|---|
+| `DB_URL` | `jdbc:postgresql://localhost:5432/ticketdb` | where the database is |
+| `DB_USERNAME` | `postgres` | database user |
+| `CORS_ORIGINS` | `http://localhost:5173` | website address(es) allowed to call the API, comma separated |
+| `PORT` | `8080` | backend port |
+| `SHOW_SQL` | `true` | print every SQL query in the log |
+| `VITE_API_URL` | `http://localhost:8080/api` | frontend only, read when building: where the API is |
+
 ### 4. Start the backend
 
 ```
@@ -156,7 +168,58 @@ npm run dev
 
 Open `http://localhost:5173`, create an account and book a seat. Register with an email from `ADMIN_EMAILS` to get the admin panel and create your own events.
 
+## Run with Docker
+
+One command starts the database, the backend and the frontend. You only need [Docker Desktop](https://www.docker.com/products/docker-desktop/); Java, Node and PostgreSQL are not needed.
+
+1. Give it the settings. Either use the ones you already set with `setx`, or copy `.env.example` to `.env` and fill it in:
+
+   ```
+   DB_PASSWORD=choose-a-database-password
+   JWT_SECRET=a-long-random-secret-of-at-least-32-characters
+   ADMIN_EMAILS=you@example.com
+   ```
+
+2. Start everything:
+
+   ```
+   docker compose up --build
+   ```
+
+3. Open `http://localhost:3000`.
+
+How it fits together:
+
+| Container | What it does |
+|---|---|
+| `db` | PostgreSQL 17. Data is kept in the `db-data` volume, so it survives restarts. |
+| `backend` | the Spring Boot app, built from `Dockerfile` |
+| `frontend` | nginx serving the built React app, built from `frontend/Dockerfile`. It passes `/api` calls on to the backend, so the site and the API share one address. |
+
+Docker uses its own database, separate from the one on your computer, so you start with no events: register with an email from `ADMIN_EMAILS` and create them in the admin panel.
+
+Stop with `Ctrl+C`, or `docker compose down`. `docker compose down -v` also deletes the database.
+
+## Deploy online
+
+The same Docker setup works on any host that runs containers. For example, on [Render](https://render.com) (it has free plans; check its current limits):
+
+1. **Database:** create a PostgreSQL database. Note its host, port, database name, user and password.
+2. **Backend:** create a *Web Service* from this GitHub repository. Render finds the `Dockerfile` in the root. Set these environment variables:
+
+   | Variable | Value |
+   |---|---|
+   | `DB_URL` | `jdbc:postgresql://HOST:PORT/DATABASE` (from step 1) |
+   | `DB_USERNAME`, `DB_PASSWORD` | from step 1 |
+   | `JWT_SECRET` | a new long random secret |
+   | `ADMIN_EMAILS` | your email |
+   | `CORS_ORIGINS` | the frontend address from step 3, e.g. `https://ticket-booking.onrender.com` |
+   | `SHOW_SQL` | `false` |
+
+3. **Frontend:** create a *Static Site* from the same repository, with root directory `frontend`, build command `npm ci && npm run build` and publish directory `dist`. Set `VITE_API_URL` to the backend address plus `/api`, e.g. `https://ticket-booking-api.onrender.com/api`. Add a rewrite rule from `/*` to `/index.html`.
+4. Open the frontend address and register with your admin email.
+
 ## Planned improvements
 
 - Edit or delete events and seats from the admin panel
-- Deploy online with Docker
+- Automatic tests and deploys on every push (GitHub Actions)

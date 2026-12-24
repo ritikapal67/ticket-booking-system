@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import './App.css'
 
-const API = 'http://localhost:8080/api'
+// Where the backend is. Set VITE_API_URL when building for Docker or hosting.
+const API = import.meta.env.VITE_API_URL || 'http://localhost:8080/api'
 const AUTH_KEY = 'ticket-booking-auth'
 
 const loadAuth = () => {
