@@ -1,0 +1,45 @@
+# Render Blueprint: creates the database and the web service in one go.
+# Render dashboard -> New -> Blueprint -> pick this repository.
+services:
+  - type: web
+    name: ticket-booking
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile.render
+    dockerContext: .
+    healthCheckPath: /api/events
+    envVars:
+      - key: DB_HOST
+        fromDatabase:
+          name: ticket-booking-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: ticket-booking-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: ticket-booking-db
+          property: database
+      - key: DB_USERNAME
+        fromDatabase:
+          name: ticket-booking-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: ticket-booking-db
+          property: password
+      # Render makes a random secret, so nobody has to type one.
+      - key: JWT_SECRET
+        generateValue: true
+      # Asked for when the Blueprint is created: your admin email.
+      - key: ADMIN_EMAILS
+        sync: false
+      - key: SHOW_SQL
+        value: "false"
+
+databases:
+  - name: ticket-booking-db
+    plan: free
+    databaseName: ticketdb
+    user: ticketuser

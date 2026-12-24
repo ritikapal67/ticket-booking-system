@@ -34,6 +34,9 @@ public class SecurityConfig {
                 // Only admins can create events and add seats.
                 .requestMatchers(HttpMethod.POST, "/api/events", "/api/events/**").hasRole("ADMIN")
                 .requestMatchers("/error").permitAll()
+                // The website itself (when the backend serves the built React app, as on Render).
+                .requestMatchers(request -> "GET".equals(request.getMethod())
+                        && !request.getRequestURI().startsWith("/api/")).permitAll()
                 .anyRequest().authenticated())
             .exceptionHandling(e -> e
                 .authenticationEntryPoint((request, response, ex) -> {
