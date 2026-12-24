@@ -141,9 +141,9 @@ Optional settings, mostly for Docker and hosting:
 
 | Variable | Default | What it is |
 |---|---|---|
-| `DB_URL` | `jdbc:postgresql://localhost:5432/ticketdb` | where the database is |
+| `DB_URL` | `jdbc:postgresql://localhost:5432/ticketdb` | where the database is (or give `DB_HOST`, `DB_PORT` and `DB_NAME`) |
 | `DB_USERNAME` | `postgres` | database user |
-| `CORS_ORIGINS` | `http://localhost:5173` | website address(es) allowed to call the API, comma separated |
+| `CORS_ORIGINS` | `http://localhost:5173` (on Render: the app's own address) | website address(es) allowed to call the API, comma separated |
 | `PORT` | `8080` | backend port |
 | `SHOW_SQL` | `true` | print every SQL query in the log |
 | `VITE_API_URL` | `http://localhost:8080/api` | frontend only, read when building: where the API is |
@@ -202,22 +202,16 @@ Stop with `Ctrl+C`, or `docker compose down`. `docker compose down -v` also dele
 
 ## Deploy online
 
-The same Docker setup works on any host that runs containers. For example, on [Render](https://render.com) (it has free plans; check its current limits):
+The repository has a [Render](https://render.com) Blueprint (`render.yaml`) that sets everything up. On Render the backend also serves the website (`Dockerfile.render`), so the whole app is **one web service plus a database, at one address**.
 
-1. **Database:** create a PostgreSQL database. Note its host, port, database name, user and password.
-2. **Backend:** create a *Web Service* from this GitHub repository. Render finds the `Dockerfile` in the root. Set these environment variables:
+1. Sign in to Render and choose **New → Blueprint**.
+2. Pick this GitHub repository. Render reads `render.yaml` and shows:
+   - `ticket-booking-db`: a free PostgreSQL database
+   - `ticket-booking`: the app, built from `Dockerfile.render`
+3. Enter your email for `ADMIN_EMAILS` and click **Apply**. The database settings are filled in automatically, and Render generates a random `JWT_SECRET`.
+4. When the deploy finishes, open the address Render shows (like `https://ticket-booking.onrender.com`) and register with your admin email.
 
-   | Variable | Value |
-   |---|---|
-   | `DB_URL` | `jdbc:postgresql://HOST:PORT/DATABASE` (from step 1) |
-   | `DB_USERNAME`, `DB_PASSWORD` | from step 1 |
-   | `JWT_SECRET` | a new long random secret |
-   | `ADMIN_EMAILS` | your email |
-   | `CORS_ORIGINS` | the frontend address from step 3, e.g. `https://ticket-booking.onrender.com` |
-   | `SHOW_SQL` | `false` |
-
-3. **Frontend:** create a *Static Site* from the same repository, with root directory `frontend`, build command `npm ci && npm run build` and publish directory `dist`. Set `VITE_API_URL` to the backend address plus `/api`, e.g. `https://ticket-booking-api.onrender.com/api`. Add a rewrite rule from `/*` to `/index.html`.
-4. Open the frontend address and register with your admin email.
+Free plans have limits: the app goes to sleep when nobody uses it (the first visit after that takes about a minute), and the free database is temporary. Check Render's current limits.
 
 ## Planned improvements
 
