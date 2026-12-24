@@ -4,6 +4,10 @@ A full-stack event ticket booking app that **never double-books a seat**, even w
 
 Built with **Java, Spring Boot, Spring Security, PostgreSQL, React, HTML and CSS**.
 
+**Live demo:** https://ticket-booking-xlz3.onrender.com
+
+It runs on Render's free plan, so after a while without visitors it goes to sleep. The first visit then takes about a minute to load.
+
 ## Features
 
 - Browse events and see a live seat map (available / booked).
